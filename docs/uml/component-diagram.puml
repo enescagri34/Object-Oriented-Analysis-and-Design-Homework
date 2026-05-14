@@ -1,0 +1,58 @@
+@startuml component_diagram
+title Component Diagram
+
+skinparam componentStyle uml2
+
+component "React Frontend" as Frontend
+
+package "Spring Boot Backend" {
+    component "Security Component" as Security
+    component "Controller Layer" as Controller
+    component "Facade Component" as Facade
+    component "Service Layer" as Service
+    component "Domain Layer" as Domain
+    component "Repository Layer" as Repository
+    component "Adapter Component" as Adapter
+    component "Notification Component" as Notification
+    component "Logging Component" as Logging
+}
+
+database "PostgreSQL Database" as Database
+
+component "External Payment System" as PaymentSystem
+component "Email Service" as EmailService
+
+package "Cargo Company APIs" {
+    component "Aras API" as ArasAPI
+    component "Yurtiçi API" as YurticiAPI
+    component "GlobalExpress API" as GlobalExpressAPI
+}
+
+Frontend ..> Controller : <<REST API>>
+
+Security --> Controller : <<Access Control>>
+
+Controller --> Service : uses
+Controller --> Facade : uses
+Facade --> Service : <<coordinates>>
+
+Service --> Domain : uses
+Service --> Repository : uses
+
+Repository ..> Database : <<JPA / Hibernate>>
+
+Notification ..> EmailService : <<communicates>>
+Adapter ..> ArasAPI : <<communicates>>
+Adapter ..> YurticiAPI : <<communicates>>
+Adapter ..> GlobalExpressAPI : <<communicates>>
+
+Service ..> PaymentSystem : <<processes payment>>
+Service --> Notification : uses
+Service --> Adapter : uses
+
+Controller --> Logging : logs
+Service --> Logging : logs
+Repository --> Logging : logs
+Facade --> Logging : logs
+
+@enduml

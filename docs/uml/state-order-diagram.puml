@@ -1,0 +1,31 @@
+@startuml state_order_diagram
+title State Diagram: Order Status
+
+skinparam shadowing false
+
+[*] --> PENDING : createOrder
+
+PENDING --> APPROVED : approve / payment completed
+PENDING --> CANCELLED : cancel
+
+APPROVED --> PREPARING : startPreparing
+APPROVED --> CANCELLED : cancel
+
+PREPARING --> SHIPPED : ship
+
+SHIPPED --> DELIVERED : deliver
+SHIPPED --> RETURNED : returnOrder
+
+DELIVERED --> [*]
+CANCELLED --> [*]
+RETURNED --> [*]
+
+note right of SHIPPED
+  SHIPPED durumundaki sipariş iptal edilemez.
+end note
+
+note bottom of DELIVERED
+  DELIVERED durumundaki sipariş üzerinde işlem yapılamaz.
+end note
+
+@enduml

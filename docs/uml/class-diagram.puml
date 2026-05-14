@@ -1,0 +1,281 @@
+@startuml class_diagram
+title Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+' ==========================================
+' PRODUCT PACKAGE (Factory Method)
+' ==========================================
+package "product" #E8F5E9 {
+    abstract class Product {
+        - id: Long
+        - name: String
+        - sku: String
+        - price: BigDecimal
+        - productType: ProductType
+        + {abstract} calculatePrice(): BigDecimal
+    }
+    
+    class SimpleProduct extends Product {
+        + calculatePrice(): BigDecimal
+    }
+    
+    class CompositeProduct extends Product {
+        - components: List<ProductComponent>
+        + calculatePrice(): BigDecimal
+    }
+    
+    class ProductComponent {
+        - id: Long
+        - quantity: int
+    }
+    
+    CompositeProduct "1" *-- "many" ProductComponent
+    ProductComponent o-- Product
+    
+    interface ProductFactory <<interface>> {
+        + createProduct(request: CreateProductRequest): Product
+    }
+    
+    class SimpleProductFactory implements ProductFactory {
+        + createProduct(request: CreateProductRequest): Product
+    }
+    
+    class CompositeProductFactory implements ProductFactory {
+        + createProduct(request: CreateProductRequest): Product
+    }
+    
+    class ProductFactoryProvider {
+        + getFactory(type: ProductType): ProductFactory
+    }
+    
+    ProductFactoryProvider --> ProductFactory
+    SimpleProductFactory ..|> ProductFactory
+    CompositeProductFactory ..|> ProductFactory
+    
+    enum ProductType {
+        SIMPLE
+        COMPOSITE
+    }
+}
+
+' ==========================================
+' STOCK & NOTIFICATION (Observer)
+' ==========================================
+package "stock" #E1F5FE {
+    class Stock {
+        - id: Long
+        - quantity: int
+        - minimumStockLevel: int
+        + checkThreshold()
+    }
+    
+    class StockMovement {
+        - id: Long
+        - quantity: int
+        - type: String
+    }
+    
+    class StockSubject {
+        - observers: List<NotificationObserver>
+        + attach(observer: NotificationObserver)
+        + notifyObservers(message: String)
+    }
+    
+    interface NotificationObserver <<interface>> {
+        + update(message: String)
+    }
+    
+    class EmailNotificationObserver implements NotificationObserver {
+        + update(message: String)
+    }
+    
+    class SystemNotificationObserver implements NotificationObserver {
+        + update(message: String)
+    }
+    
+    NotificationObserver <|.. EmailNotificationObserver
+    NotificationObserver <|.. SystemNotificationObserver
+}
+
+' ==========================================
+' ORDER & STATE (State Pattern)
+' ==========================================
+package "order" #FFF3E0 {
+    class Order {
+        - id: Long
+        - status: OrderStatus
+        - totalAmount: BigDecimal
+        + setState(state: OrderState)
+        + approve()
+        + cancel()
+    }
+    
+    class OrderItem {
+        - quantity: int
+        - price: BigDecimal
+    }
+    
+    interface OrderState <<interface>> {
+        + approve(order: Order)
+        + cancel(order: Order)
+        + prepare(order: Order)
+        + ship(order: Order)
+        + deliver(order: Order)
+    }
+    
+    class PendingState implements OrderState
+    class ApprovedState implements OrderState
+    class PreparingState implements OrderState
+    class ShippedState implements OrderState
+    class DeliveredState implements OrderState
+    class CancelledState implements OrderState
+    class ReturnedState implements OrderState
+    
+    enum OrderStatus {
+        PENDING, APPROVED, PREPARING, SHIPPED, DELIVERED, CANCELLED, RETURNED
+    }
+}
+
+' ==========================================
+' PAYMENT (Strategy Pattern)
+' ==========================================
+package "payment" #FCE4EC {
+    interface PaymentStrategy <<interface>> {
+        + processPayment(amount: BigDecimal): PaymentResult
+    }
+    
+    class CreditCardPaymentStrategy implements PaymentStrategy
+    class BankTransferPaymentStrategy implements PaymentStrategy
+    class CryptoPaymentStrategy implements PaymentStrategy
+    
+    class PaymentStrategyProvider {
+        + getStrategy(type: PaymentMethodType): PaymentStrategy
+    }
+    
+    PaymentStrategyProvider --> PaymentStrategy
+    CreditCardPaymentStrategy ..|> PaymentStrategy
+    BankTransferPaymentStrategy ..|> PaymentStrategy
+    CryptoPaymentStrategy ..|> PaymentStrategy
+    
+    class PaymentService {
+        - strategyProvider: PaymentStrategyProvider
+        + pay(amount: BigDecimal, method: PaymentMethodType)
+    }
+    
+    class Payment {
+        - id: Long
+        - status: PaymentStatus
+    }
+}
+
+' ==========================================
+' SHIPPING (Adapter & Decorator)
+' ==========================================
+package "shipping" #E0F7FA {
+    interface CargoAdapter <<interface>> {
+        + createShipment(order: Order): String
+    }
+    
+    class ArasCargoAdapter implements CargoAdapter
+    class YurticiCargoAdapter implements CargoAdapter
+    class GlobalExpressCargoAdapter implements CargoAdapter
+    
+    class CargoAdapterProvider {
+        + getAdapter(type: CargoCompanyType): CargoAdapter
+    }
+    
+    CargoAdapterProvider --> CargoAdapter
+    ArasCargoAdapter ..|> CargoAdapter
+    YurticiCargoAdapter ..|> CargoAdapter
+    GlobalExpressCargoAdapter ..|> CargoAdapter
+    
+    interface ShippingCost <<interface>> {
+        + getCost(): BigDecimal
+    }
+    
+    class BaseShippingCost implements ShippingCost
+    
+    abstract class ShippingCostDecorator implements ShippingCost {
+        # wrapped: ShippingCost
+    }
+    
+    class InsuredShippingDecorator extends ShippingCostDecorator
+    class FragileItemDecorator extends ShippingCostDecorator
+    
+    BaseShippingCost ..|> ShippingCost
+    ShippingCostDecorator ..|> ShippingCost
+    InsuredShippingDecorator --|> ShippingCostDecorator
+    FragileItemDecorator --|> ShippingCostDecorator
+}
+
+' ==========================================
+' USER & AUTH (RBAC)
+' ==========================================
+package "user" #FFFDE7 {
+    class User {
+        - id: Long
+        - fullName: String
+        - email: String
+        - passwordHash: String
+        - active: boolean
+    }
+    
+    class Role {
+        - id: Long
+        - name: RoleName
+    }
+    
+    class Permission {
+        - id: Long
+        - actionName: String
+    }
+    
+    enum RoleName {
+        ADMIN, CUSTOMER, WAREHOUSE_STAFF, COURIER, PROCUREMENT
+    }
+    
+    User "many" o-- "1" Role
+    Role "1" *-- "many" Permission
+}
+
+' ==========================================
+' FACADE & LOGGING (Facade & Singleton)
+' ==========================================
+package "facade_logging" #F3E5F5 {
+    class OrderProcessFacade {
+        - orderService: OrderService
+        - paymentService: PaymentService
+        - stockService: StockService
+        - auditLogger: AuditLogger
+        + createOrderAndPay(request: CreateOrderAndPayRequest): OrderProcessResponse
+    }
+    
+    class AuditLogger <<Spring Singleton Bean>> {
+        + log(action: String, detail: String, userId: Long, role: String): void
+    }
+    
+    note right of AuditLogger
+        Spring Bean default singleton scope ile yönetilir.
+    end note
+}
+
+' Relationships
+Order "1" *-- "many" OrderItem
+Order --> OrderState
+Order --> User : customer
+Stock --> StockSubject
+StockSubject o-- NotificationObserver
+
+OrderProcessFacade --> OrderService
+OrderProcessFacade --> PaymentService
+OrderProcessFacade --> StockService
+OrderProcessFacade --> AuditLogger
+
+ProductComponent --> Product
+CompositeProduct *-- ProductComponent
+
+@enduml

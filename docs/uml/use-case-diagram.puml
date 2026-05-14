@@ -1,0 +1,50 @@
+@startuml use_case_diagram
+title Use Case Diagram
+
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Admin" as admin
+actor "Customer" as customer
+actor "Warehouse Staff" as warehouse
+actor "Courier" as courier
+actor "Procurement Staff" as procurement
+
+rectangle "Smart Supply System" {
+    usecase "Ürünleri Görüntüle" as UC_ViewProducts
+    usecase "Ürün Oluştur" as UC_CreateProduct
+    usecase "Stok Görüntüle" as UC_ViewStock
+    usecase "Stok Güncelle" as UC_UpdateStock
+    usecase "Sipariş Oluştur" as UC_CreateOrder
+    usecase "Ödeme Yap" as UC_MakePayment
+    usecase "Siparişi Hazırlamaya Al" as UC_PrepareOrder
+    usecase "Kargo Oluştur" as UC_CreateShipment
+    usecase "Teslimatı Tamamla" as UC_CompleteDelivery
+    usecase "Stok Eşik Bildirimi Al" as UC_ReceiveStockAlert
+    usecase "Audit Logları Görüntüle" as UC_ViewAuditLogs
+}
+
+customer --> UC_ViewProducts
+customer --> UC_CreateOrder
+customer --> UC_MakePayment
+
+warehouse --> UC_ViewStock
+warehouse --> UC_UpdateStock
+warehouse --> UC_PrepareOrder
+
+courier --> UC_CreateShipment
+courier --> UC_CompleteDelivery
+
+procurement --> UC_ReceiveStockAlert
+procurement --> UC_ViewStock
+
+admin --|> customer
+admin --|> warehouse
+admin --|> courier
+admin --|> procurement
+admin --> UC_CreateProduct
+admin --> UC_ViewAuditLogs
+
+@enduml

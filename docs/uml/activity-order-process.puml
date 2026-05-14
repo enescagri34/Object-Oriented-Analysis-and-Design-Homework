@@ -1,0 +1,40 @@
+@startuml activity_order_process
+title Activity Diagram: Order Process
+
+skinparam shadowing false
+
+start
+:Ürünler seçilir;
+:Sipariş oluşturulur;
+:Sipariş PENDING olur;
+:Ödeme yöntemi seçilir;
+
+if (Ödeme başarılı mı?) then (Evet)
+    :Ödeme COMPLETED;
+    :Sipariş APPROVED olur;
+    if (Stok yeterli mi?) then (Evet)
+        :Stok düşülür;
+        :Sipariş hazırlamaya alınır;
+        :Kargo firması seçilir;
+        :Kargo ücreti hesaplanır;
+        if (Ek hizmet var mı?) then (Evet)
+            :Decorator ile fiyat güncellenir;
+        else (Hayır)
+            :Temel fiyat kullanılır;
+        endif
+        :Kargo oluşturulur;
+        :Sipariş SHIPPED olur;
+        :Teslimat tamamlanır;
+        :Sipariş DELIVERED olur;
+    else (Hayır)
+        :Hata / İşlem durdurulur;
+        detach
+    endif
+else (Hayır)
+    :Ödeme FAILED;
+    :Sipariş PENDING kalır;
+    detach
+endif
+
+stop
+@enduml

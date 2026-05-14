@@ -1,0 +1,44 @@
+@startuml deployment_diagram
+title Deployment Diagram
+
+skinparam shadowing false
+
+node "Client Device" as client {
+    artifact "Web Browser" as browser
+}
+
+node "Frontend Server" as frontend {
+    artifact "React Frontend App\n[Port: 5173]" as reactApp
+}
+
+node "Backend Application Server" as backend {
+    artifact "Spring Boot REST API\n[Port: 8080]" as springBoot
+}
+
+node "Database Server (Docker)" as db {
+    artifact "PostgreSQL Database\n[Host Port: 5433]\n[Container Port: 5432]\n[DB Name: smartlogistics]" as postgres
+}
+
+cloud "External Payment Provider" as payment {
+    artifact "Payment API" as paymentAPI
+}
+
+cloud "Cargo Provider Systems" as cargo {
+    artifact "Aras API" as arasAPI
+    artifact "Yurtiçi API" as yurticiAPI
+}
+
+cloud "Email Server" as email {
+    artifact "SMTP / Email Service" as emailService
+}
+
+' Communication paths
+client --> frontend : HTTP/HTTPS
+frontend --> backend : REST API over HTTP/HTTPS
+backend --> db : JDBC/JPA over TCP/IP\n127.0.0.1:5433 -> container:5432
+
+backend --> payment : REST API
+backend --> cargo : REST API through Adapter Pattern
+backend --> email : SMTP/Email API
+
+@enduml

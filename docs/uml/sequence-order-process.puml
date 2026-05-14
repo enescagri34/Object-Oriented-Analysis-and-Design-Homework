@@ -1,0 +1,73 @@
+@startuml sequence_order_process
+title Sequence Diagram: Order Process (Facade)
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Frontend
+participant OrderProcessController
+participant OrderProcessFacade
+participant OrderService
+participant PaymentService
+participant PaymentStrategyProvider
+participant CreditCardPaymentStrategy
+participant StockService
+participant AuditLogger
+database Database
+
+Frontend -> OrderProcessController: POST /api/order-process/create-and-pay
+activate OrderProcessController
+
+OrderProcessController -> OrderProcessFacade: createOrderAndPay(request)
+activate OrderProcessFacade
+
+OrderProcessFacade -> OrderService: createOrder(request)
+activate OrderService
+OrderService -> Database: save(Order PENDING)
+OrderService --> OrderProcessFacade: orderObject
+deactivate OrderService
+
+OrderProcessFacade -> AuditLogger: logAction("ORDER_CREATED")
+activate AuditLogger
+AuditLogger --> OrderProcessFacade: 
+deactivate AuditLogger
+
+OrderProcessFacade -> PaymentService: pay(order, CREDIT_CARD)
+activate PaymentService
+PaymentService -> PaymentStrategyProvider: getStrategy(CREDIT_CARD)
+activate PaymentStrategyProvider
+PaymentStrategyProvider --> PaymentService: CreditCardPaymentStrategy
+deactivate PaymentStrategyProvider
+
+PaymentService -> CreditCardPaymentStrategy: processPayment(amount)
+activate CreditCardPaymentStrategy
+Note right: Ödeme simülasyonu yapılır
+CreditCardPaymentStrategy --> PaymentService: PaymentResult(SUCCESS)
+deactivate CreditCardPaymentStrategy
+
+PaymentService -> Database: updatePayment(COMPLETED)
+PaymentService -> OrderService: updateStatus(APPROVED)
+activate OrderService
+OrderService -> Database: updateOrder(APPROVED)
+OrderService --> PaymentService: 
+deactivate OrderService
+
+PaymentService --> OrderProcessFacade: success
+deactivate PaymentService
+
+OrderProcessFacade -> StockService: updateStock(items)
+activate StockService
+StockService -> Database: decreaseQuantity()
+StockService --> OrderProcessFacade: 
+deactivate StockService
+
+OrderProcessFacade -> AuditLogger: logAction("PAYMENT_COMPLETED")
+OrderProcessFacade -> AuditLogger: logAction("STOCK_DECREASED")
+
+OrderProcessFacade --> OrderProcessController: OrderProcessResponse(SUCCESS)
+deactivate OrderProcessFacade
+
+OrderProcessController --> Frontend: JSON Response
+deactivate OrderProcessController
+
+@enduml
